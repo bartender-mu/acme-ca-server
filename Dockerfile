@@ -15,6 +15,10 @@ COPY app /app
 # precompile python files for faster startups
 RUN python3 -m compileall .
 
+COPY docker-entrypoint.sh /
+RUN chmod +x /docker-entrypoint.sh
+
+ENTRYPOINT ["/docker-entrypoint.sh"]
 USER appuser
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8080", "--no-server-header"]
 

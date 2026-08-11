@@ -44,8 +44,8 @@ class IssueRequest(BaseModel):
     @classmethod
     def validate_domains(cls, domains):
         for domain in domains:
-            if not re.fullmatch(settings.acme.target_domain_regex, domain):
-                raise ValueError(f'domain {domain} does not match ACME_TARGET_DOMAIN_REGEX')
+            if not (re.fullmatch(settings.acme.target_domain_regex, domain) or re.fullmatch(settings.acme.target_ip_regex, domain)):
+                raise ValueError(f'domain {domain} does not match ACME_TARGET_DOMAIN_REGEX or ACME_TARGET_IP_REGEX')
         return domains
 
 

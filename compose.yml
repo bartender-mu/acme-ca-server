@@ -29,6 +29,8 @@ services:
       WEB_ENABLE_PUBLIC_LOG: 'True'
       ACME_MAIL_REQUIRED: 'False'
       ACME_DNS01_ENABLED: 'False'
+      ACME_TARGET_DOMAIN_REGEX: 'localhost|[^\*]+\.[^\.]+'
+      ACME_TARGET_IP_REGEX: '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$|^[a-fA-F0-9:]+$'
     depends_on:
       db:
         condition: service_started

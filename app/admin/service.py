@@ -22,11 +22,19 @@ def _generate_private_key(key_type: str, key_size: int):
     return ec.generate_private_key(curve=curve)
 
 
-def _generate_csr(private_key, domains: list[str]):
+def _generate_csr(private_key, identifiers: list[str]):
+    from ipaddress import ip_address
+
+    san_list: list[x509.GeneralName] = []
+    for identifier in identifiers:
+        try:
+            san_list.append(x509.IPAddress(ip_address(identifier)))
+        except ValueError:
+            san_list.append(x509.DNSName(identifier))
     return (
         x509.CertificateSigningRequestBuilder()
-        .subject_name(x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, domains[0])]))
-        .add_extension(x509.SubjectAlternativeName([x509.DNSName(domain) for domain in domains]), critical=False)
+        .subject_name(x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, identifiers[0])]))
+        .add_extension(x509.SubjectAlternativeName(san_list), critical=False)
         .sign(private_key, hashes.SHA256())
     )
 

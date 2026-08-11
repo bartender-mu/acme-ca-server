@@ -79,6 +79,7 @@ class AcmeSettings(BaseSettings):
     mail_target_regex: Pattern = r'[^@]+@[^@]+\.[^@]+'  # type: ignore[assignment]
     mail_required: bool = True
     target_domain_regex: Pattern = r'[^\*]+\.[^\.]+'  # type: ignore[assignment]  # disallow wildcard
+    target_ip_regex: Pattern = r'^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$|^[a-fA-F0-9:]+$'  # type: ignore[assignment]
     http01_enabled: bool = True
     dns01_enabled: bool = False
     dns01_ttl: int = 60

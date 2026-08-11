@@ -87,8 +87,16 @@ def generate_cert_sync(*, ca_key: PrivateKeyTypes, ca_cert: x509.Certificate, cs
             ),
             critical=False,
         )
+    san_list: list[x509.GeneralName] = []
+    for domain in san_domains:
+        try:
+            from ipaddress import ip_address
+
+            san_list.append(x509.IPAddress(ip_address(domain)))
+        except ValueError:
+            san_list.append(x509.DNSName(domain))
     cert_builder = (
-        cert_builder.add_extension(x509.SubjectAlternativeName(general_names=[x509.DNSName(domain) for domain in san_domains]), critical=False)
+        cert_builder.add_extension(x509.SubjectAlternativeName(general_names=san_list), critical=False)
         .add_extension(
             x509.KeyUsage(
                 digital_signature=True,

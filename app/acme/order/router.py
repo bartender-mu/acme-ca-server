@@ -1,4 +1,5 @@
 import asyncio
+import re
 import secrets
 from datetime import datetime
 from typing import Annotated, Literal
@@ -8,7 +9,7 @@ from config import settings
 from fastapi import APIRouter, Depends, Response, status
 from jwcrypto.common import base64url_decode
 from logger import logger
-from pydantic import BaseModel, conlist, constr
+from pydantic import BaseModel, conlist, constr, field_validator
 
 import db
 
@@ -17,19 +18,39 @@ from ..exceptions import ACMEException
 from ..middleware import RequestData, SignedRequest
 
 
-class NewOrderDomain(BaseModel):
-    type: Literal['dns']
-    value: constr(pattern=f'^{settings.acme.target_domain_regex.pattern.strip().removeprefix("^").removesuffix("$")}$')  # type: ignore[valid-type]
+class NewOrderIdentifier(BaseModel):
+    type: Literal['dns', 'ip']
+    value: str
+
+    @field_validator('value')
+    @classmethod
+    def validate_value(cls, v, info):
+        domain_type = info.data.get('type')
+        if domain_type == 'dns' and not re.fullmatch(settings.acme.target_domain_regex, v):
+            raise ValueError('Invalid domain name')
+        if domain_type == 'ip' and not re.fullmatch(settings.acme.target_ip_regex, v):
+            raise ValueError('Invalid IP address')
+        return v
 
 
 class NewOrderPayload(BaseModel):
-    identifiers: conlist(NewOrderDomain, min_length=1)  # type: ignore[valid-type]
+    identifiers: conlist(NewOrderIdentifier, min_length=1)  # type: ignore[valid-type]
     notBefore: datetime | None = None
     notAfter: datetime | None = None
 
 
 class FinalizeOrderPayload(BaseModel):
     csr: constr(min_length=1, max_length=1 * 1024**2)  # type: ignore[valid-type]
+
+
+def _is_ip(value: str) -> bool:
+    try:
+        from ipaddress import ip_address
+
+        ip_address(value)
+        return True
+    except ValueError:
+        return False
 
 
 def order_response(
@@ -47,7 +68,7 @@ def order_response(
     return {
         'status': status,
         'expires': expires_at,
-        'identifiers': [{'type': 'dns', 'value': domain} for domain in domains],
+        'identifiers': [{'type': 'ip' if _is_ip(domain) else 'dns', 'value': domain} for domain in domains],
         'authorizations': [f'{settings.external_url}acme/authorizations/{authz_id}' for authz_id in authz_ids],
         'finalize': f'{settings.external_url}acme/orders/{order_id}/finalize',
         'error': error.value if error else None,
